@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   // "PATIENT" | "THERAPIST"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model WeeklySchedule {
+  id              String           @id @default(cuid())
+  weekStart       String           // "YYYY-MM-DD" (Monday)
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  tasks           Task[]
+  jobApplications JobApplication[]
+}
+
+model JobApplication {
+  id         String         @id @default(cuid())
+  scheduleId String
+  schedule   WeeklySchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  dayIndex   Int
+  company    String
+  role       String
+  url        String?
+  notes      String?
+  status     String         @default("APPLIED") // "APPLIED" | "INTERVIEW" | "REJECTED" | "OFFER"
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+model Task {
+  id             String         @id @default(cuid())
+  scheduleId     String
+  schedule       WeeklySchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  dayIndex       Int            // 0=Monday … 6=Sunday
+  title          String
+  description    String?
+  scheduledTime  String?        // "HH:MM"
+  category       String?
+  isFixed        Boolean        @default(false)
+  fixedHabitType String?        // "WAKE_UP" | "MED_1" | "MED_2" | "CAT_CARE" | "BEDTIME"
+  repeatFreq     String?        // "DAILY" | "WEEKLY" | "CUSTOM" | null
+  goalValue      String?
+  completed      Boolean        @default(false)
+  completedAt    String?
+  sortOrder      Int            @default(0)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Goal {
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  idealState  String?
+  status      String         @default("ACTIVE") // "ACTIVE" | "PAUSED" | "ACHIEVED" | "ARCHIVED"
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  progress    GoalProgress[]
+}
+
+model GoalProgress {
+  id             String   @id @default(cuid())
+  goalId         String
+  goal           Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  weekStart      String   // "YYYY-MM-DD"
+  patientNotes   String?
+  therapistNotes String?
+  adjustment     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
